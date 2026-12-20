@@ -1,0 +1,296 @@
+[
+  {
+    "started": "2026-12-20T22:54:09",
+    "model": "openai/gpt-oss-20b",
+    "first_try": 7,
+    "after_retries": 8,
+    "scored": 8,
+    "errors": 0,
+    "tasks": {
+      "01-off-by-one": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      },
+      "02-shared-list": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      },
+      "03-binary-search": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      },
+      "04-merge-ranges": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      },
+      "05-word-count": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      },
+      "06-parse-duration": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      },
+      "07-expense-report": {
+        "result": "PASS",
+        "attempts": 2,
+        "reply_endings": [
+          "length",
+          "stop"
+        ]
+      },
+      "08-inventory-tracker": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      }
+    }
+  },
+  {
+    "started": "2026-12-20T22:56:03",
+    "model": "openai/gpt-oss-20b",
+    "first_try": 8,
+    "after_retries": 8,
+    "scored": 8,
+    "errors": 0,
+    "tasks": {
+      "01-off-by-one": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      },
+      "02-shared-list": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      },
+      "03-binary-search": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      },
+      "04-merge-ranges": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      },
+      "05-word-count": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      },
+      "06-parse-duration": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      },
+      "07-expense-report": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      },
+      "08-inventory-tracker": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      }
+    }
+  },
+  {
+    "started": "2026-12-20T23:05:38",
+    "model": "openai/gpt-oss-20b",
+    "first_try": 9,
+    "after_retries": 9,
+    "scored": 9,
+    "errors": 1,
+    "tasks": {
+      "01-off-by-one": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      },
+      "02-shared-list": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      },
+      "03-binary-search": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      },
+      "04-merge-ranges": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      },
+      "05-word-count": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      },
+      "06-parse-duration": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      },
+      "07-expense-report": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      },
+      "08-inventory-tracker": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      },
+      "09-shop-invoice": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      },
+      "10-room-bookings": {
+        "result": "ERROR",
+        "attempts": 3,
+        "reply_endings": [
+          "stop",
+          "stop"
+        ]
+      }
+    }
+  },
+  {
+    "started": "2026-12-20T23:08:56",
+    "model": "openai/gpt-oss-20b",
+    "first_try": 10,
+    "after_retries": 10,
+    "scored": 10,
+    "errors": 0,
+    "tasks": {
+      "01-off-by-one": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      },
+      "02-shared-list": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      },
+      "03-binary-search": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      },
+      "04-merge-ranges": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      },
+      "05-word-count": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      },
+      "06-parse-duration": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      },
+      "07-expense-report": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      },
+      "08-inventory-tracker": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      },
+      "09-shop-invoice": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      },
+      "10-room-bookings": {
+        "result": "PASS",
+        "attempts": 1,
+        "reply_endings": [
+          "stop"
+        ]
+      }
+    }
+  }
+]

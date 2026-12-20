@@ -1,0 +1,8 @@
+# Secret key
+.env
+
+# Generated files
+.venv/
+work/
+__pycache__/
+.pytest_cache/

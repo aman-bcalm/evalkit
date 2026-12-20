@@ -1,0 +1,1 @@
+merge_ranges(ranges) takes a list of [start, end] pairs in any order. It should return a new list, sorted by start, where ranges that overlap or touch are merged into one. For example, [[1, 3], [2, 5], [8, 9]] becomes [[1, 5], [8, 9]]. It should not change the input list or the pairs inside it.

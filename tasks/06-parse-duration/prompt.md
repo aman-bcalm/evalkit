@@ -1,0 +1,1 @@
+parse_duration(text) should turn a duration such as "1h30m15s" into a total number of seconds. The text is made of whole numbers, each followed by h (hours), m (minutes) or s (seconds). Numbers can have more than one digit. An empty string is 0 seconds.

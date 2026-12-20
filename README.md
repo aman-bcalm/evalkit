@@ -1,0 +1,207 @@
+# evalkit
+
+evalkit tests how well an AI model can fix broken Python code. It gives the model small
+programs with bugs in them, checks each fix with pytest, and prints a score.
+
+It's a small learning project: all the code is in one file, `evalkit.py`.
+
+> **Made with Claude.** This project was built with
+> [Claude Code](https://claude.com/claude-code), Anthropic's AI coding assistant, which wrote
+> the code, the tasks and this README under its author's direction. Claude is not the model
+> being tested: that is a model hosted by Groq, set in `evalkit.py`.
+
+## What it does
+
+For each task, evalkit:
+
+1. Sends the model a description of what the program should do, along with the buggy code.
+   The description doesn't say what is wrong.
+2. Lets the model run Python code to look for the bugs and try out a fix.
+3. Puts the model's fixed files in the `work/` folder and runs the task's tests on them.
+4. If the tests fail, sends the pytest output back so the model can try again, up to 3
+   attempts in total.
+5. Prints the scores and saves them to `results.json`.
+
+A task can be a single function, a longer program, or a folder of files that use each other.
+
+## The run-code tool
+
+The model can't run anything by itself: it only reads and writes text. So evalkit gives it a
+tool called `run_python`, which runs code on your computer:
+
+1. The model replies with some Python code it wants to run, instead of a fix.
+2. evalkit runs that code in the `work/` folder, which holds a copy of the task's files.
+3. evalkit sends back whatever the code printed, including any error.
+4. The model runs more code, or sends its fix.
+
+This lets it work the way a person would: run the program, see what's wrong, try a change, and
+check it before answering. This loop is the basic idea behind AI agents.
+
+For example, in `10-room-bookings` the model can run the program and see a time printed as
+`9:0` instead of `9:00`, which points it to one of the bugs.
+
+The rules:
+
+- The model chooses whether to use the tool, up to 5 times in each attempt.
+- Code that takes longer than 10 seconds is stopped.
+- The tests aren't in the folder while the model is working.
+- It can edit the files to try something out, and the edits stay until the attempt ends. Only
+  the files in its final reply are tested.
+- Everything it runs is printed, with the output, so you can follow what it did.
+
+To see whether the tool helps, run the same task with `USE_TOOL` set to `True` and then `False`
+in `evalkit.py`, and compare the scores. Do this several times, because the model's answers vary.
+
+The tool is not a sandbox. See [Safety and privacy](#safety-and-privacy) before adding tasks.
+
+## Install
+
+You need Python 3 (tested with 3.13 on Windows) and an API key from
+[Groq](https://console.groq.com/keys). Run these commands in this folder.
+
+**Windows PowerShell**
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+If PowerShell won't run the activate script, skip that line and type
+`.venv\Scripts\python.exe` wherever this README says `python`. To install the packages, use
+`.venv\Scripts\python.exe -m pip install -r requirements.txt`.
+
+**macOS/Linux**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+**Add your key**
+
+Create a file called `.env` in this folder, if it isn't there already, and put your key in it:
+
+```
+GROQ_API_KEY=your-key-here
+```
+
+Keep `.env` private: don't share it or commit it to Git. The `.gitignore` file already leaves
+it out.
+
+## Run
+
+Run every task:
+
+```
+python evalkit.py
+```
+
+Run a single task by adding its folder name:
+
+```
+python evalkit.py 10-room-bookings
+```
+
+The end of the output looks like this:
+
+```
+09-shop-invoice: PASS (attempt 1)
+10-room-bookings: PASS (attempt 2)
+
+First try: 1/2
+After retries: 2/2
+Saved to results.json
+```
+
+- `PASS`: the tests passed, on the attempt shown.
+- `FAIL`: the tests still failed after the last attempt.
+- `ERROR`: a request to Groq failed, for example because of a rate limit. The task is left out
+  of the scores, and the run carries on with the next one.
+
+**Watch your Groq limits.** Each attempt makes at least one request, plus one each time the
+model runs code. Free accounts have a daily limit, so a full run can use up a lot of it.
+
+## Settings
+
+These are at the top of `evalkit.py`:
+
+| Setting | What it does | Value |
+|---|---|---|
+| `MODEL` | The Groq model to test | `openai/gpt-oss-20b` |
+| `MAX_REPLY_TOKENS` | Longest reply allowed, in tokens (pieces of words) | 4000 |
+| `MAX_ATTEMPTS` | Tries at each task, including the first | 3 |
+| `TIME_LIMIT` | Seconds before running code is stopped | 10 |
+| `USE_TOOL` | Whether the model can run code while it works | `True` |
+| `MAX_TOOL_CALLS` | Times the model can run code in each attempt | 5 |
+| `MAX_TOOL_OUTPUT` | Characters of output sent back each time it runs code | 2000 |
+
+## Saved results
+
+Each run is added to the end of `results.json`, with the time, the model, the scores and the
+result of each task. Delete the file to start a fresh history.
+
+- `use_tool` shows whether the model could run code, and `tool_calls` shows how often it did.
+- `reply_endings` shows why the reply in each attempt ended. `stop` is normal. `length` means
+  it was cut off, so raise `MAX_REPLY_TOKENS`. `tool_calls` or `tool_use_failed` means the model
+  was still trying to run code when it had no calls left, so raise `MAX_TOOL_CALLS`.
+
+## Add a task
+
+Create a new folder in `tasks/` with these files:
+
+- `prompt.md`: what the code should do. Include everything the tests check.
+- The buggy code: one or more `.py` files with any names, in subfolders if you like.
+- `test_task.py`: pytest tests that import from those files.
+
+Check that the tests fail on the buggy code, or the task won't measure anything.
+
+Every `.py` file except `test_task.py` is sent to the model, which replies with only the files
+it changed. Your originals in `tasks/` are never updated with its fixes. Other files, such as
+data files, aren't sent, but the code can open them when it runs.
+
+If the code has a `main()`, call it under `if __name__ == "__main__":` so it doesn't run when
+the tests import the file.
+
+## What's next
+
+These are ideas. None of them are built yet. They're in this order because each one makes the
+next easier to measure.
+
+1. **Harder tasks, in similar pairs.** The model already solves most of the current tasks, so
+   they can't show whether a change helps. The new ones would have 4-6 files each, with bugs
+   that cross between files. Each pair would have the same kind of mistake in two different
+   programs.
+2. **Understand first, then debug.** Before fixing anything, the model would write notes on what
+   each part should do, and work out a few expected results by hand. It would then run those
+   examples, find the first value that is wrong, fix one thing, and check again. The notes would
+   be kept for every attempt, because what it learns from running code is currently forgotten
+   when an attempt fails.
+3. **Learn from past mistakes.** When a retry corrects a mistake, the model would save a short
+   lesson to a file: what went wrong, and what to do next time. Later tasks would include those
+   lessons. A task would never be shown its own lessons, so a better score would mean the model
+   had learned something rather than memorized the answer. Later on, lessons that don't help
+   could be dropped.
+
+Ideas 2 and 3 would each have an on/off switch, to compare scores with and without them.
+
+## Safety and privacy
+
+- **There is no sandbox.** evalkit runs code written by the model on your computer. The code
+  starts in the `work/` folder and isn't given your API key, but nothing stops it from reaching
+  other files, including `.env`.
+- **Task code is sent to Groq**, along with the output from running it, which can include
+  folder names from your computer. Don't put anything private in a task.
+- **`work/` is cleared before each attempt**, so don't keep your own files there.
+
+## What's in this folder
+
+| Name | What it is |
+|---|---|
+| `evalkit.py` | The whole program |
+| `tasks/` | The buggy programs and their tests |
+| `requirements.txt` | The Python packages to install |
+| `.env` | Your Groq key (you create this) |
+| `results.json` | The history of your runs (created by evalkit) |
+| `work/` | Where the model's code is run and tested (created by evalkit) |

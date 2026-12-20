@@ -1,0 +1,1 @@
+count_words(text) should return a dictionary that maps each word to the number of times it appears. Words are separated by whitespace. Ignore upper and lower case, so the keys are lowercase. Remove the characters . , ! and ? from the start and end of each word, and skip anything that is empty after that.
