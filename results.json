@@ -557,5 +557,29 @@
         ]
       }
     }
+  },
+  {
+    "started": "2026-12-24T08:51:37",
+    "model": "openai/gpt-oss-120b",
+    "use_tool": true,
+    "force_first_tool_call": false,
+    "temperature": 1,
+    "first_try": 1,
+    "after_retries": 1,
+    "scored": 1,
+    "errors": 0,
+    "tasks": {
+      "09-shop-invoice": {
+        "result": "PASS",
+        "attempts": 1,
+        "tool_calls": 3,
+        "reply_endings": [
+          "stop"
+        ],
+        "fix_from": [
+          "reply"
+        ]
+      }
+    }
   }
 ]

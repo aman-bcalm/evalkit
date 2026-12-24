@@ -46,11 +46,15 @@ The rules:
   `tool_choice`, an option of the API: `"auto"` means the model decides.
 - With `FORCE_FIRST_TOOL_CALL` on, the first request of each attempt uses `"required"`, so the
   model has to run code once before it can send a fix. It's off by default.
-- Once its calls run out, `tool_choice` is `"none"`, so its reply has to be the fix.
+- Once its calls run out, `tool_choice` is `"none"`, so it's told its reply has to be the fix.
+  It can still try to call the tool, and Groq then rejects the reply.
 - Code that takes longer than 10 seconds is stopped.
 - The tests aren't in the folder while the model is working.
-- It can edit the files to try something out, and the edits stay until the attempt ends. Only
-  the files in its final reply are tested.
+- It can edit the files to try something out, and the edits stay until the attempt ends. The
+  files in its final reply are what get tested.
+- If its final reply has no usable fix (it was rejected, cut off, or not in the format), the
+  files it edited in `work/` are tested instead, so a fix it already made isn't lost. If it
+  edited nothing, the attempt fails.
 - Everything it runs is printed, with the output, so you can follow what it did.
 
 To see whether the tool helps, run the same task with `USE_TOOL` set to `True` and then `False`
@@ -185,9 +189,10 @@ result of each task. Delete the file to start a fresh history.
   like.
 - `reply_endings` shows why the reply in each attempt ended. `stop` is normal. `length` means
   it was cut off, so raise `MAX_REPLY_TOKENS`. `tool_calls` or `tool_use_failed` means the model
-  tried to run code after its calls ran out, and the attempt was lost. This shouldn't happen any
-  more: once the calls run out, evalkit sends `tool_choice: "none"`, so the API won't let the
-  model call the tool and its reply has to be the fix. Runs saved before this change may show it.
+  tried to run code after its calls ran out, so its reply had no fix.
+- `fix_from` shows where each attempt's fix came from: `reply` (the model sent it), `work` (the
+  reply had none, so the files the model edited in `work/` were tested) or `none` (there was
+  nothing to test). Runs saved before this was added don't have it.
 
 ## Add a task
 
@@ -227,6 +232,40 @@ next easier to measure.
    could be dropped.
 
 Ideas 2 and 3 would each have an on/off switch, to compare scores with and without them.
+
+### Smaller fixes to the harness
+
+Groq sometimes rejects the model's tool calls before any code runs, most often with "Failed to
+parse tool call arguments as JSON". This wastes calls, but the tests still pass, because the
+model sends its final fix as text in its reply, which doesn't go through the tool.
+
+1. **Find out why tool calls are rejected.** We think it happens when the model rewrites whole
+   files through `run_python`: the file sits inside a Python string inside JSON, so every quote
+   and line break has to be written correctly. This isn't confirmed, because evalkit doesn't log
+   what the model sent. Groq includes it in the error, in `failed_generation`, so printing that
+   when a call is rejected would show the cause.
+2. **If whole files are the cause, add an `edit_file` tool.** The model would give a file, the
+   exact text to replace and the new text, and evalkit would make the change. Edits would be
+   small, so less likely to be rejected, and it would also stop other edit mistakes we've seen:
+   patch formats that Python can't run, and a regular expression that deleted most of a file.
+
+   To write the exact text to replace, the model has to know what the file says now. It sees
+   every file in full in the first message, but after a few edits its picture can be out of
+   date. So the tool should:
+   - fail with a clear error, and change nothing, if the text to replace isn't in the file
+     exactly once, and tell the model to read the file again;
+   - send back the changed lines with a few lines around them after each edit, so the model
+     sees what the file says now at that spot;
+   - perhaps come with a `read_file` tool, so the model doesn't need `run_python` just to look
+     at a file.
+
+   While the fix is still sent as whole files in the reply, the model must type out each whole
+   file at the end anyway. Taking the fix from the files in `work/` instead, as Claude Code
+   does, would mean it only ever handles the parts it changes. That would be a setting, because
+   it changes what evalkit measures.
+3. **Say in the tool description that each run starts a new Python.** Files the model changes
+   carry over to its next run, but imports and variables don't. The model has assumed they do,
+   and its code failed with a `NameError`.
 
 ## Safety and privacy
 

@@ -299,6 +299,18 @@ def get_reply(messages, task_dir, files, outcome):
             messages.append({"role": "user", "content": NO_CALLS_LEFT})
 
 
+def read_work_edits(files):
+    """Return {path: code} for the task files the model has changed in the work folder."""
+    edits = {}
+    for name, code in files.items():
+        path = WORK_DIR / name
+        if path.exists():
+            now = path.read_text(encoding="utf-8", errors="replace")
+            if now != code:
+                edits[name] = now
+    return edits
+
+
 def run_task(task_dir):
     """Run one task folder. Return a dictionary describing how it went."""
     prompt = (task_dir / "prompt.md").read_text(encoding="utf-8")
@@ -314,8 +326,15 @@ def run_task(task_dir):
         }
     ]
 
-    # We fill this in as we go. reply_endings holds why each reply ended, in order.
-    outcome = {"result": "FAIL", "attempts": 0, "tool_calls": 0, "reply_endings": []}
+    # We fill this in as we go. reply_endings holds why each reply ended, in order, and
+    # fix_from where each attempt's fix came from: "reply", "work" or "none".
+    outcome = {
+        "result": "FAIL",
+        "attempts": 0,
+        "tool_calls": 0,
+        "reply_endings": [],
+        "fix_from": [],
+    }
 
     for attempt in range(1, MAX_ATTEMPTS + 1):
         outcome["attempts"] = attempt
@@ -332,6 +351,20 @@ def run_task(task_dir):
         outcome["reply_endings"].append(ending)
 
         changed = parse_reply(reply, files)
+        fix_from = "reply"
+        if not changed and USE_TOOL:
+            # The reply has no usable fix, for example because the model called the tool on
+            # its last chance. It may have fixed the files in work/ with run_python, though,
+            # so test those rather than lose the attempt. work/ is still as it left it.
+            changed = read_work_edits(files)
+            fix_from = "work"
+            if changed:
+                print("The reply had no usable fix, so the files the model edited in work/ "
+                      "are tested instead.", flush=True)
+        if not changed:
+            fix_from = "none"
+        outcome["fix_from"].append(fix_from)
+
         if changed:
             print(f"Files changed: {', '.join(changed)}", flush=True)
             # Keep fixes from earlier attempts, and add the new ones on top.
@@ -345,7 +378,9 @@ def run_task(task_dir):
             return outcome
 
         # Add the failed fix and the test output, so the next attempt can learn from them.
-        messages.append({"role": "assistant", "content": reply})
+        # A fix taken from work/ is shown as if the model had sent it.
+        sent = format_files(changed) if fix_from == "work" else reply
+        messages.append({"role": "assistant", "content": sent})
         messages.append(
             {
                 "role": "user",
