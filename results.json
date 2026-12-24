@@ -409,5 +409,153 @@
         ]
       }
     }
+  },
+  {
+    "started": "2026-12-24T08:09:32",
+    "model": "openai/gpt-oss-20b",
+    "use_tool": true,
+    "force_first_tool_call": true,
+    "temperature": 0.2,
+    "first_try": 0,
+    "after_retries": 0,
+    "scored": 1,
+    "errors": 0,
+    "tasks": {
+      "10-room-bookings": {
+        "result": "FAIL",
+        "attempts": 3,
+        "tool_calls": 16,
+        "reply_endings": [
+          "length",
+          "tool_use_failed",
+          "length"
+        ]
+      }
+    }
+  },
+  {
+    "started": "2026-12-24T08:17:57",
+    "model": "openai/gpt-oss-20b",
+    "use_tool": true,
+    "force_first_tool_call": true,
+    "temperature": 1,
+    "first_try": 0,
+    "after_retries": 0,
+    "scored": 0,
+    "errors": 1,
+    "tasks": {
+      "10-room-bookings": {
+        "result": "ERROR",
+        "attempts": 1,
+        "tool_calls": 6,
+        "reply_endings": []
+      }
+    }
+  },
+  {
+    "started": "2026-12-24T08:21:13",
+    "model": "openai/gpt-oss-120b",
+    "use_tool": true,
+    "force_first_tool_call": true,
+    "temperature": 1,
+    "first_try": 1,
+    "after_retries": 1,
+    "scored": 1,
+    "errors": 0,
+    "tasks": {
+      "10-room-bookings": {
+        "result": "PASS",
+        "attempts": 1,
+        "tool_calls": 5,
+        "reply_endings": [
+          "stop"
+        ]
+      }
+    }
+  },
+  {
+    "started": "2026-12-24T08:26:19",
+    "model": "openai/gpt-oss-120b",
+    "use_tool": true,
+    "force_first_tool_call": false,
+    "temperature": 1,
+    "first_try": 1,
+    "after_retries": 1,
+    "scored": 1,
+    "errors": 0,
+    "tasks": {
+      "10-room-bookings": {
+        "result": "PASS",
+        "attempts": 1,
+        "tool_calls": 3,
+        "reply_endings": [
+          "stop"
+        ]
+      }
+    }
+  },
+  {
+    "started": "2026-12-24T08:37:26",
+    "model": "openai/gpt-oss-120b",
+    "use_tool": true,
+    "force_first_tool_call": false,
+    "temperature": 1,
+    "first_try": 1,
+    "after_retries": 1,
+    "scored": 1,
+    "errors": 0,
+    "tasks": {
+      "07-expense-report": {
+        "result": "PASS",
+        "attempts": 1,
+        "tool_calls": 10,
+        "reply_endings": [
+          "stop"
+        ]
+      }
+    }
+  },
+  {
+    "started": "2026-12-24T08:38:53",
+    "model": "openai/gpt-oss-120b",
+    "use_tool": true,
+    "force_first_tool_call": false,
+    "temperature": 1,
+    "first_try": 1,
+    "after_retries": 1,
+    "scored": 1,
+    "errors": 0,
+    "tasks": {
+      "08-inventory-tracker": {
+        "result": "PASS",
+        "attempts": 1,
+        "tool_calls": 2,
+        "reply_endings": [
+          "stop"
+        ]
+      }
+    }
+  },
+  {
+    "started": "2026-12-24T08:39:12",
+    "model": "openai/gpt-oss-120b",
+    "use_tool": true,
+    "force_first_tool_call": false,
+    "temperature": 1,
+    "first_try": 0,
+    "after_retries": 1,
+    "scored": 1,
+    "errors": 0,
+    "tasks": {
+      "09-shop-invoice": {
+        "result": "PASS",
+        "attempts": 2,
+        "tool_calls": 13,
+        "reply_endings": [
+          "tool_use_failed",
+          "stop"
+        ]
+      }
+    }
   }
 ]

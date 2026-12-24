@@ -13,7 +13,7 @@ from dotenv import load_dotenv
 from openai import BadRequestError, OpenAI, OpenAIError
 
 # Fill this in with the name of a model that Groq offers.
-MODEL = "openai/gpt-oss-20b"
+MODEL = "openai/gpt-oss-120b"
 
 # The longest reply allowed, in tokens (pieces of words). If this is too low, long files
 # get cut off. If it is too high, Groq's tokens-per-minute limit may be reached sooner.
@@ -30,6 +30,14 @@ USE_TOOL = True
 
 # How many times the model can run code in each attempt.
 MAX_TOOL_CALLS = 10
+
+# Make the model run code at least once in each attempt before it can send a fix. After
+# that, it decides for itself. Set to False to let it decide from the start.
+FORCE_FIRST_TOOL_CALL = False
+
+# How much randomness the model uses when it picks each word, from 0 to 2. Lower means
+# more alike from run to run. Groq's default is 1.
+TEMPERATURE = 1
 
 # Only this much of the output is sent back to the model, to save tokens.
 MAX_TOOL_OUTPUT = 2000  # characters
@@ -79,10 +87,11 @@ NO_CALLS_LEFT = f"""You can't run any more code. Send your fix now.
 load_dotenv(ROOT / ".env")
 
 
-def ask_model(messages, last_chance=False):
+def ask_model(messages, tool_choice="auto"):
     """Send the conversation so far to the model. Return (message, why it ended).
 
-    On its last chance, the model can't call the tool, so its reply has to be the fix.
+    tool_choice is "auto" (the model decides), "required" (it must run code) or "none"
+    (it can't run code, so its reply has to be the fix).
     """
     # Groq accepts the same requests as OpenAI, so we only change the URL and key.
     client = OpenAI(
@@ -91,18 +100,13 @@ def ask_model(messages, last_chance=False):
         # If Groq is busy or a rate limit is reached, wait and try again up to 6 times.
         max_retries=6,
     )
-    # Only mention the tool if it's switched on. The model chooses whether to use it.
-    options = {}
-    if USE_TOOL:
-        options["tools"] = [RUN_PYTHON_TOOL]
-        if last_chance:
-            # Asking it to stop isn't enough: it sometimes calls the tool anyway, and the
-            # attempt is lost. "none" makes the API refuse tool calls, so it must reply in text.
-            options["tool_choice"] = "none"
+    # Only mention the tool if it's switched on.
+    options = {"tools": [RUN_PYTHON_TOOL], "tool_choice": tool_choice} if USE_TOOL else {}
     response = client.chat.completions.create(
         model=MODEL,
         messages=messages,
         max_completion_tokens=MAX_REPLY_TOKENS,
+        temperature=TEMPERATURE,
         **options,
     )
     choice = response.choices[0]
@@ -220,12 +224,24 @@ def get_reply(messages, task_dir, files, outcome):
     calls_left = MAX_TOOL_CALLS if USE_TOOL else 0
     # Leave the tests out, so the model can't just read what they check.
     set_up_work(task_dir, files, include_tests=False)
+    # Whether any of the model's code has run yet in this attempt.
+    ran_code = False
 
     while True:
         # With no calls left, this is the model's last chance to send its fix.
         last_chance = calls_left == 0
+        if last_chance:
+            # Asking it to stop isn't enough: it sometimes calls the tool anyway, and the
+            # attempt is lost. "none" makes the API refuse tool calls, so it must reply in text.
+            tool_choice = "none"
+        elif FORCE_FIRST_TOOL_CALL and not ran_code:
+            # Make it run code before it can send a fix. If its call can't be read, this
+            # stays on for the next request.
+            tool_choice = "required"
+        else:
+            tool_choice = "auto"
         try:
-            message, ending = ask_model(messages, last_chance)
+            message, ending = ask_model(messages, tool_choice)
         except BadRequestError as error:
             # Groq refuses a tool call that is garbled. That's the model's mistake, so it
             # uses up a call. Any other error is passed on to run_task.
@@ -274,6 +290,7 @@ def get_reply(messages, task_dir, files, outcome):
                 calls_left -= 1
                 outcome["tool_calls"] += 1
                 output = run_tool_call(call)
+                ran_code = True
             else:
                 output = "This was not run, because there are no calls left."
             output += f"\n\nCalls left: {calls_left}"
@@ -389,6 +406,8 @@ def main():
             "started": started,
             "model": MODEL,
             "use_tool": USE_TOOL,
+            "force_first_tool_call": FORCE_FIRST_TOOL_CALL,
+            "temperature": TEMPERATURE,
             "first_try": len(first_try),
             "after_retries": len(passed),
             "scored": len(scored),

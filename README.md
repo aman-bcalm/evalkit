@@ -42,7 +42,11 @@ For example, in `10-room-bookings` the model can run the program and see a time 
 
 The rules:
 
-- The model chooses whether to use the tool, up to 10 times in each attempt.
+- The model chooses whether to use the tool, up to 10 times in each attempt. This is set with
+  `tool_choice`, an option of the API: `"auto"` means the model decides.
+- With `FORCE_FIRST_TOOL_CALL` on, the first request of each attempt uses `"required"`, so the
+  model has to run code once before it can send a fix. It's off by default.
+- Once its calls run out, `tool_choice` is `"none"`, so its reply has to be the fix.
 - Code that takes longer than 10 seconds is stopped.
 - The tests aren't in the folder while the model is working.
 - It can edit the files to try something out, and the edits stay until the attempt ends. Only
@@ -161,12 +165,14 @@ These are at the top of `evalkit.py`:
 
 | Setting | What it does | Value |
 |---|---|---|
-| `MODEL` | The Groq model to test | `openai/gpt-oss-20b` |
+| `MODEL` | The Groq model to test | `openai/gpt-oss-120b` |
 | `MAX_REPLY_TOKENS` | Longest reply allowed, in tokens (pieces of words) | 4000 |
 | `MAX_ATTEMPTS` | Tries at each task, including the first | 3 |
 | `TIME_LIMIT` | Seconds before running code is stopped | 10 |
 | `USE_TOOL` | Whether the model can run code while it works | `True` |
 | `MAX_TOOL_CALLS` | Times the model can run code in each attempt | 10 |
+| `FORCE_FIRST_TOOL_CALL` | Whether the model must run code once before it can send a fix | `False` |
+| `TEMPERATURE` | How much randomness the model uses, from 0 to 2. Lower means runs vary less | 1 |
 | `MAX_TOOL_OUTPUT` | Characters of output sent back each time it runs code | 2000 |
 
 ## Saved results
@@ -175,6 +181,8 @@ Each run is added to the end of `results.json`, with the time, the model, the sc
 result of each task. Delete the file to start a fresh history.
 
 - `use_tool` shows whether the model could run code, and `tool_calls` shows how often it did.
+  `force_first_tool_call` and `temperature` show those settings, so you can compare like with
+  like.
 - `reply_endings` shows why the reply in each attempt ended. `stop` is normal. `length` means
   it was cut off, so raise `MAX_REPLY_TOKENS`. `tool_calls` or `tool_use_failed` means the model
   tried to run code after its calls ran out, and the attempt was lost. This shouldn't happen any
