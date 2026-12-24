@@ -52,9 +52,9 @@ The rules:
 - The tests aren't in the folder while the model is working.
 - It can edit the files to try something out, and the edits stay until the attempt ends. The
   files in its final reply are what get tested.
-- If its final reply has no usable fix (it was rejected, cut off, or not in the format), the
-  files it edited in `work/` are tested instead, so a fix it already made isn't lost. If it
-  edited nothing, the attempt fails.
+- If its final reply contains no files to test, for example because Groq rejected it or it has
+  no `=== path ===` lines, the files it edited in `work/` are tested instead. That way a fix it
+  already made isn't lost. If it edited nothing, the attempt fails.
 - Everything it runs is printed, with the output, so you can follow what it did.
 
 To see whether the tool helps, run the same task with `USE_TOOL` set to `True` and then `False`
@@ -131,11 +131,11 @@ Attempt 1
    length limit. It's back at 1, Groq's default.
 5. **`MODEL` from `openai/gpt-oss-20b` to `openai/gpt-oss-120b`**, which made the biggest
    difference.
-6. **The `work/` fallback.** If a reply has no usable fix, the files the model edited in `work/`
-   are tested instead. This covers the lost attempts that change 2 didn't: twice, the model had
-   written a fix into `work/` (once it had even run it and seen the right output), and the
-   fix was thrown away.
-   `fix_from` in `results.json` shows when it was used.
+6. **The `work/` fallback.** If the model's final reply contains no files to test, evalkit tests
+   the files the model edited in `work/` instead. Before this change, such an attempt was simply
+   lost. This happened twice in our runs, even with `tool_choice: "none"`. Both times the model had
+   already written its fix into `work/`, and in one of them it had also run the program and seen
+   the right output. `fix_from` in `results.json` shows when the fallback was used.
 
 We also tried giving the model a note to write with each run, plus a list of its edits so far,
 to help it keep track between calls. In its one run Groq rejected calls that left the note
