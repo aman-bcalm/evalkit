@@ -62,35 +62,87 @@ in `evalkit.py`, and compare the scores. Do this several times, because the mode
 
 ### What the model did with it
 
-We ran `10-room-bookings` three times with the tool on, using `openai/gpt-oss-20b`. In each
-run the model made several tool calls to find out what was wrong, and only then sent one fix:
+These are the first runs with the tool on: 14 runs in one day, mostly of `10-room-bookings`,
+changing one thing at a time. They're all in `results.json`.
+
+**How the model works.** In each attempt it made several tool calls to find out what was wrong,
+and only then sent one fix. A tool call isn't a fix: tool calls are the model investigating, and
+nothing is tested. An attempt is the fix it sends in its reply, which is what pytest checks. So
+`tool_calls: 5` with `PASS (attempt 1)` means five runs of code, then one fix that passed. A good
+run of `10-room-bookings` with `openai/gpt-oss-120b` looked like this:
 
 ```
 Attempt 1
-  ├─ tool call 1: check the modules load      → investigating
-  ├─ tool call 2: run main([]), no bookings    → investigating
-  ├─ tool call 3: run main()                   → saw "9:0" and an overlapping booking accepted
-  ├─ tool call 4: print rooms/bookings.py      → found is_free checks only the last booking
-  ├─ tool call 5: try to write the fix         → crashed, nothing changed
-  └─ sends its fix as text → pytest: 6 passed → PASS on attempt 1
+  ├─ tool call 1: run main()                       → saw "9:0", and a booking that overlaps
+  │                                                  another one was accepted
+  ├─ tool call 2: imports only                      → wasted
+  ├─ tool call 3: rewrite both files, run main()    → "9:00", overlapping booking refused
+  └─ stops with 7 calls left, sends its fix → pytest: 6 passed → PASS on attempt 1
 ```
 
-A tool call isn't a fix. Tool calls are the model investigating, and nothing is tested. An
-attempt is the fix the model sends in its reply, which is the only thing pytest checks. So
-`tool_calls: 5` and `PASS (attempt 1)` mean five runs of code, then one fix that passed.
+**The runs, in order.** Each change to the harness is explained further down.
 
-What we noticed:
+| Model | Settings | Task | Results |
+|---|---|---|---|
+| gpt-oss-20b | 5 calls | `10-room-bookings` | PASS, PASS, and a FAIL with a change we later undid |
+| gpt-oss-20b | 10 calls | `10-room-bookings` | PASS (0 calls), PASS on attempt 2 (20 calls), PASS (6 calls) |
+| gpt-oss-20b | 10 calls, temperature 0.2, first call forced | `10-room-bookings` | FAIL: replies cut off twice, and a fix it had checked was lost |
+| gpt-oss-20b | 10 calls, temperature 1, first call forced | `10-room-bookings` | ERROR: Groq couldn't parse the model's output |
+| gpt-oss-120b | 10 calls, temperature 1, first call forced | `10-room-bookings` | PASS (5 calls) |
+| gpt-oss-120b | 10 calls, temperature 1 | `10-room-bookings` | PASS (3 calls) |
+| gpt-oss-120b | 10 calls, temperature 1 | `07`, `08`, `09` | PASS (10 calls), PASS (2 calls), PASS on attempt 2 (13 calls) |
+| gpt-oss-120b | the same, with the `work/` fallback | `09-shop-invoice` | PASS (3 calls) |
 
-- **One or two calls did the useful work.** Running the program showed the bugs, and reading
-  the file showed the cause. The other calls checked nothing, repeated a call or crashed.
-- **It used all 5 calls every time.** It never stopped early because it was sure of its fix: the
-  limit decided when it stopped.
-- **It didn't check its fix.** Its attempts to edit the files and run them again crashed, and
-  it sent the fix anyway. The fix was right twice, but the model didn't know that.
-- **The results vary.** Two runs passed on the first attempt. The third, made while we tried a
-  change to the harness that we later undid, failed all three attempts.
+**What we noticed:**
 
-This is three runs of one task with one model, so treat it as what we saw, not a rule.
+- **One or two calls do the useful work.** Running the program shows the bugs, and reading the
+  file shows the cause. Other calls do nothing (only imports, or only a comment), repeat an
+  earlier call, or run code that fails with an error.
+- **Editing files through `run_python` is where most effort is wasted.** The model wrote edits
+  in a "patch" format that Python can't run (`SyntaxError`), used a regular expression that
+  deleted most of a file, and edited copies in a temporary folder. It also assumed that imports
+  from one run were still there in the next (`NameError`).
+- **Groq often rejected tool calls before they ran**, usually with "Failed to parse tool call
+  arguments as JSON". The 20b model did this a lot, sometimes 5 times in one attempt. The 120b
+  model did it less, and only on the larger tasks.
+- **With 5 calls, the model never checked its fix.** It always used all 5 and sent its fix
+  without seeing it work. With 10, it sometimes edited the files, ran the program again and
+  stopped early once the output was right. The 120b model did that most often.
+- **It sometimes doesn't use the tool at all.** One 20b run passed with 0 calls, by reading the
+  code. With the 120b model it always ran the program first, without being forced to.
+- **The model mattered more than the settings.** Changing the temperature and forcing the first
+  call made little difference. Moving from the 20b to the 120b model removed most of the
+  rejected calls and lost attempts.
+- **The tool hasn't improved the scores yet.** Without the tool, the 20b model passed these
+  tasks on the first try in earlier runs. The tasks are too easy to show what the tool adds.
+
+**What we changed in the harness, and why:**
+
+1. **`MAX_TOOL_CALLS` from 5 to 10.** With 5, the model ran out just before it could check its
+   fix. With 10 it sometimes checked, but also wasted more calls. Running the code costs
+   nothing, but each tool call is still a request to Groq.
+2. **`tool_choice: "none"` on the last chance.** The model sometimes called the tool after its
+   calls ran out, and the attempt was lost with no fix. This tells Groq tool calls aren't
+   allowed, but Groq rejects the reply rather than preventing the call, so it wasn't enough.
+3. **`FORCE_FIRST_TOOL_CALL`**, which uses `tool_choice: "required"` for the first request, so
+   the model must run code before it can send a fix. It helped the 20b model, which sometimes
+   skipped the tool, but the 120b model ran the program first anyway, so it's off by default.
+4. **`TEMPERATURE`.** At 0.2 the 20b model repeated itself and its replies were cut off by the
+   length limit. It's back at 1, Groq's default.
+5. **`MODEL` from `openai/gpt-oss-20b` to `openai/gpt-oss-120b`**, which made the biggest
+   difference.
+6. **The `work/` fallback.** If a reply has no usable fix, the files the model edited in `work/`
+   are tested instead. This covers the lost attempts that change 2 didn't: twice, the model had
+   written a fix into `work/` (once it had even run it and seen the right output), and the
+   fix was thrown away.
+   `fix_from` in `results.json` shows when it was used.
+
+We also tried giving the model a note to write with each run, plus a list of its edits so far,
+to help it keep track between calls. In its one run Groq rejected calls that left the note
+out, so we undid it.
+
+This is a small number of runs, and the model's answers vary a lot, so treat it as what we saw,
+not a rule.
 
 The tool is not a sandbox. See [Safety and privacy](#safety-and-privacy) before adding tasks.
 
