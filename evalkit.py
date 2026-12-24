@@ -29,7 +29,7 @@ TIME_LIMIT = 10
 USE_TOOL = True
 
 # How many times the model can run code in each attempt.
-MAX_TOOL_CALLS = 5
+MAX_TOOL_CALLS = 10
 
 # Only this much of the output is sent back to the model, to save tokens.
 MAX_TOOL_OUTPUT = 2000  # characters
@@ -79,8 +79,11 @@ NO_CALLS_LEFT = f"""You can't run any more code. Send your fix now.
 load_dotenv(ROOT / ".env")
 
 
-def ask_model(messages):
-    """Send the conversation so far to the model. Return (message, why it ended)."""
+def ask_model(messages, last_chance=False):
+    """Send the conversation so far to the model. Return (message, why it ended).
+
+    On its last chance, the model can't call the tool, so its reply has to be the fix.
+    """
     # Groq accepts the same requests as OpenAI, so we only change the URL and key.
     client = OpenAI(
         base_url="https://api.groq.com/openai/v1",
@@ -89,7 +92,13 @@ def ask_model(messages):
         max_retries=6,
     )
     # Only mention the tool if it's switched on. The model chooses whether to use it.
-    options = {"tools": [RUN_PYTHON_TOOL]} if USE_TOOL else {}
+    options = {}
+    if USE_TOOL:
+        options["tools"] = [RUN_PYTHON_TOOL]
+        if last_chance:
+            # Asking it to stop isn't enough: it sometimes calls the tool anyway, and the
+            # attempt is lost. "none" makes the API refuse tool calls, so it must reply in text.
+            options["tool_choice"] = "none"
     response = client.chat.completions.create(
         model=MODEL,
         messages=messages,
@@ -216,13 +225,14 @@ def get_reply(messages, task_dir, files, outcome):
         # With no calls left, this is the model's last chance to send its fix.
         last_chance = calls_left == 0
         try:
-            message, ending = ask_model(messages)
+            message, ending = ask_model(messages, last_chance)
         except BadRequestError as error:
             # Groq refuses a tool call that is garbled. That's the model's mistake, so it
             # uses up a call. Any other error is passed on to run_task.
             if error.code != "tool_use_failed":
                 raise
             print(f"Unusable tool call: {error}", flush=True)
+            # This shouldn't happen on the last chance, since tool calls are refused then.
             if last_chance:
                 return "", "tool_use_failed"
             calls_left -= 1

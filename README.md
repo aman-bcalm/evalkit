@@ -42,7 +42,7 @@ For example, in `10-room-bookings` the model can run the program and see a time 
 
 The rules:
 
-- The model chooses whether to use the tool, up to 5 times in each attempt.
+- The model chooses whether to use the tool, up to 10 times in each attempt.
 - Code that takes longer than 10 seconds is stopped.
 - The tests aren't in the folder while the model is working.
 - It can edit the files to try something out, and the edits stay until the attempt ends. Only
@@ -166,7 +166,7 @@ These are at the top of `evalkit.py`:
 | `MAX_ATTEMPTS` | Tries at each task, including the first | 3 |
 | `TIME_LIMIT` | Seconds before running code is stopped | 10 |
 | `USE_TOOL` | Whether the model can run code while it works | `True` |
-| `MAX_TOOL_CALLS` | Times the model can run code in each attempt | 5 |
+| `MAX_TOOL_CALLS` | Times the model can run code in each attempt | 10 |
 | `MAX_TOOL_OUTPUT` | Characters of output sent back each time it runs code | 2000 |
 
 ## Saved results
@@ -177,7 +177,9 @@ result of each task. Delete the file to start a fresh history.
 - `use_tool` shows whether the model could run code, and `tool_calls` shows how often it did.
 - `reply_endings` shows why the reply in each attempt ended. `stop` is normal. `length` means
   it was cut off, so raise `MAX_REPLY_TOKENS`. `tool_calls` or `tool_use_failed` means the model
-  was still trying to run code when it had no calls left, so raise `MAX_TOOL_CALLS`.
+  tried to run code after its calls ran out, and the attempt was lost. This shouldn't happen any
+  more: once the calls run out, evalkit sends `tool_choice: "none"`, so the API won't let the
+  model call the tool and its reply has to be the fix. Runs saved before this change may show it.
 
 ## Add a task
 
