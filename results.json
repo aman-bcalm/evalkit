@@ -292,5 +292,64 @@
         ]
       }
     }
+  },
+  {
+    "started": "2026-12-24T07:05:06",
+    "model": "openai/gpt-oss-20b",
+    "use_tool": true,
+    "first_try": 1,
+    "after_retries": 1,
+    "scored": 1,
+    "errors": 0,
+    "tasks": {
+      "10-room-bookings": {
+        "result": "PASS",
+        "attempts": 1,
+        "tool_calls": 5,
+        "reply_endings": [
+          "stop"
+        ]
+      }
+    }
+  },
+  {
+    "started": "2026-12-24T07:23:16",
+    "model": "openai/gpt-oss-20b",
+    "use_tool": true,
+    "first_try": 0,
+    "after_retries": 0,
+    "scored": 1,
+    "errors": 0,
+    "tasks": {
+      "10-room-bookings": {
+        "result": "FAIL",
+        "attempts": 3,
+        "tool_calls": 15,
+        "reply_endings": [
+          "tool_use_failed",
+          "stop",
+          "tool_calls"
+        ]
+      }
+    }
+  },
+  {
+    "started": "2026-12-24T07:31:42",
+    "model": "openai/gpt-oss-20b",
+    "use_tool": true,
+    "first_try": 1,
+    "after_retries": 1,
+    "scored": 1,
+    "errors": 0,
+    "tasks": {
+      "10-room-bookings": {
+        "result": "PASS",
+        "attempts": 1,
+        "tool_calls": 5,
+        "reply_endings": [
+          "stop"
+        ]
+      }
+    }
   }
 ]

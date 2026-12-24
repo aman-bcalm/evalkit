@@ -52,6 +52,38 @@ The rules:
 To see whether the tool helps, run the same task with `USE_TOOL` set to `True` and then `False`
 in `evalkit.py`, and compare the scores. Do this several times, because the model's answers vary.
 
+### What the model did with it
+
+We ran `10-room-bookings` three times with the tool on, using `openai/gpt-oss-20b`. In each
+run the model made several tool calls to find out what was wrong, and only then sent one fix:
+
+```
+Attempt 1
+  ├─ tool call 1: check the modules load      → investigating
+  ├─ tool call 2: run main([]), no bookings    → investigating
+  ├─ tool call 3: run main()                   → saw "9:0" and an overlapping booking accepted
+  ├─ tool call 4: print rooms/bookings.py      → found is_free checks only the last booking
+  ├─ tool call 5: try to write the fix         → crashed, nothing changed
+  └─ sends its fix as text → pytest: 6 passed → PASS on attempt 1
+```
+
+A tool call isn't a fix. Tool calls are the model investigating, and nothing is tested. An
+attempt is the fix the model sends in its reply, which is the only thing pytest checks. So
+`tool_calls: 5` and `PASS (attempt 1)` mean five runs of code, then one fix that passed.
+
+What we noticed:
+
+- **One or two calls did the useful work.** Running the program showed the bugs, and reading
+  the file showed the cause. The other calls checked nothing, repeated a call or crashed.
+- **It used all 5 calls every time.** It never stopped early because it was sure of its fix: the
+  limit decided when it stopped.
+- **It didn't check its fix.** Its attempts to edit the files and run them again crashed, and
+  it sent the fix anyway. The fix was right twice, but the model didn't know that.
+- **The results vary.** Two runs passed on the first attempt. The third, made while we tried a
+  change to the harness that we later undid, failed all three attempts.
+
+This is three runs of one task with one model, so treat it as what we saw, not a rule.
+
 The tool is not a sandbox. See [Safety and privacy](#safety-and-privacy) before adding tasks.
 
 ## Install
